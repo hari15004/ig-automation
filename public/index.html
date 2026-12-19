@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IG Auto Reply</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 12px;background:#fafafa}
+input,textarea,button{font:inherit;padding:8px;margin:4px 0;width:100%;box-sizing:border-box}
+button{width:auto;cursor:pointer}
+.card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0}
+small{color:#666}
+</style></head><body>
+<h2>Instagram Auto Reply</h2>
+<div class="card">
+  <input id="pw" type="password" placeholder="Admin password">
+  <button onclick="load()">Login / Refresh</button>
+</div>
+<div class="card">
+  <h3>New rule</h3>
+  <input id="kw" placeholder="Keyword (e.g. price)">
+  <textarea id="pub" rows="2" placeholder="Public reply (optional)"></textarea>
+  <textarea id="dm" rows="3" placeholder="DM text (optional)"></textarea>
+  <button onclick="addRule()">Add rule</button>
+</div>
+<h3>Rules</h3><div id="rules"></div>
+<h3>Recent comments</h3><div id="logs"></div>
+<script>
+const h=()=>({"Content-Type":"application/json","x-admin-password":document.getElementById("pw").value});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function load(){
+  const r=await fetch("/api/rules",{headers:h()});
+  const j=await r.json();
+  if(!r.ok){alert(j.error);return;}
+  document.getElementById("rules").innerHTML=j.rules.map(x=>`<div class="card"><b>${esc(x.keyword)}</b> ${x.active?"":"(off)"}<br>
+  <small>Public: ${esc(x.public_reply)}</small><br><small>DM: ${esc(x.dm_text)}</small><br>
+  <button onclick="tog(${x.id},${!x.active})">${x.active?"Turn off":"Turn on"}</button>
+  <button onclick="del(${x.id})">Delete</button></div>`).join("")||"No rules yet";
+  document.getElementById("logs").innerHTML=j.logs.map(x=>`<div class="card"><b>@${esc(x.username)}</b>: ${esc(x.comment_text)}<br>
+  <small>Match: ${esc(x.matched_keyword)} | ${esc(x.result)}</small></div>`).join("")||"No comments yet";
+}
+async function addRule(){
+  const body=JSON.stringify({keyword:kw.value,public_reply:pub.value,dm_text:dm.value});
+  const r=await fetch("/api/rules",{method:"POST",headers:h(),body});
+  if(!r.ok){alert((await r.json()).error);return;}
+  kw.value=pub.value=dm.value="";load();
+}
+async function tog(id,active){await fetch("/api/rules",{method:"PATCH",headers:h(),body:JSON.stringify({id,active})});load();}
+async function del(id){if(confirm("Delete?")){await fetch("/api/rules?id="+id,{method:"DELETE",headers:h()});load();}}
+</script></body></html>
