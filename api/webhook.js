@@ -31,7 +31,7 @@ function validSignature(raw, header) {
 }
 
 async function post(path, body) {
-  const r = await fetch(`${GRAPH}/${path}`, {
+  const r = await fetch(path.startsWith("http") ? path : `${GRAPH}/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -65,11 +65,11 @@ async function handleComment(c) {
     } catch (e) { out.push("public_fail:" + e.message.slice(0, 200)); }
     try {
       if (rule.dm_text) {
-        await post(`${MSG_ID}/messages?access_token=${TOKEN}`, {
+        const dmRes = await post(`https://graph.instagram.com/v21.0/${MSG_ID}/messages?access_token=${TOKEN}`, {
           recipient: { comment_id: commentId },
           message: { text: rule.dm_text },
         });
-        out.push("dm_ok");
+        out.push("dm_ok:" + JSON.stringify(dmRes).slice(0, 150));
       }
     } catch (e) { out.push("dm_fail:" + e.message.slice(0, 200)); }
     result = out.join(" | ");
