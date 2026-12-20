@@ -65,7 +65,7 @@ async function handleComment(c) {
     } catch (e) { out.push("public_fail:" + e.message.slice(0, 200)); }
     try {
       if (rule.dm_text) {
-        const dmRes = await post(`https://graph.instagram.com/v21.0/${MSG_ID}/messages?access_token=${TOKEN}`, {
+        const dmRes = await post(`${GRAPH}/${MSG_ID}/messages?access_token=${TOKEN}`, {
           recipient: { comment_id: commentId },
           message: { text: rule.dm_text },
         });
