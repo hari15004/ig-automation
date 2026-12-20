@@ -11,11 +11,11 @@ module.exports = async (req, res) => {
       return res.status(200).json({ rules, logs });
     }
     if (req.method === "POST") {
-      const { keyword, public_reply, dm_text } = req.body || {};
+      const { keyword, public_reply, dm_text, media_id } = req.body || {};
       if (!keyword) return res.status(400).json({ error: "keyword required" });
       const row = await db("rules", {
         method: "POST",
-        body: JSON.stringify({ keyword, public_reply, dm_text }),
+        body: JSON.stringify({ keyword, public_reply, dm_text, media_id: media_id || null }),
       });
       return res.status(200).json(row);
     }

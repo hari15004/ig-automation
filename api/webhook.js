@@ -6,8 +6,7 @@ const TOKEN = process.env.IG_ACCESS_TOKEN;
 const IG_ID = process.env.IG_USER_ID;
 const MSG_ID = process.env.MESSAGES_ID || IG_ID;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pick = (t) => { const a = t.split("|").map((s) => s.trim()).filter(Boolean); return a[Math.floor(Math.random() * a.length)]; };
-
+const pick = (t, u) => { const a = t.split("|").map((s) => s.trim()).filter(Boolean); return a[Math.floor(Math.random() * a.length)].replace(/\{user\}/g, u ? "@" + u : ""); };
 module.exports.config = { api: { bodyParser: false } };
 
 function readRaw(req) {
@@ -47,6 +46,7 @@ async function handleComment(c) {
   const commentId = c.id;
   const text = (c.text || "").toLowerCase();
   const username = c.from && c.from.username;
+  const mid = c.media && c.media.id;
   if (!commentId) return;
   if (c.from && (c.from.id === IG_ID || c.from.username === "realtorvijay_")) return;
 
@@ -54,14 +54,16 @@ async function handleComment(c) {
   if (existing && existing.length) return;
 
   const rules = await db("rules?active=eq.true&select=*");
-  const rule = (rules || []).find((r) => text.includes(r.keyword.toLowerCase()));
+  const hits = (rules || []).filter((r) => text.includes(r.keyword.toLowerCase()));
+  const rule = hits.find((r) => r.media_id && r.media_id === mid) || hits.find((r) => !r.media_id);
 
   let result = "no_match";
   if (rule) {
     const out = [];
     try {
       if (rule.public_reply) {
-        await post(`${commentId}/replies?access_token=${TOKEN}`, { message: rule.public_reply });
+        await sleep(1000 + Math.random() * 1000);
+        await post(`${commentId}/replies?access_token=${TOKEN}`, { message: pick(rule.public_reply, username) });
         out.push("public_ok");
       }
     } catch (e) { out.push("public_fail:" + e.message.slice(0, 200)); }
@@ -70,13 +72,14 @@ async function handleComment(c) {
         await sleep(2000 + Math.random() * 2000);
         const dmRes = await post(`${GRAPH}/${MSG_ID}/messages?access_token=${TOKEN}`, {
           recipient: { comment_id: commentId },
-          message: { text: pick(rule.dm_text) },
+          message: { text: pick(rule.dm_text, username) },
         });
         out.push("dm_ok:" + JSON.stringify(dmRes).slice(0, 150));
       }
     } catch (e) { out.push("dm_fail:" + e.message.slice(0, 200)); }
     result = out.join(" | ");
   }
+  result += " | media:" + (mid || "none");
 
   await db("logs", {
     method: "POST",
