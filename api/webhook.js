@@ -5,6 +5,8 @@ const GRAPH = "https://graph.facebook.com/v21.0";
 const TOKEN = process.env.IG_ACCESS_TOKEN;
 const IG_ID = process.env.IG_USER_ID;
 const MSG_ID = process.env.MESSAGES_ID || IG_ID;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pick = (t) => { const a = t.split("|").map((s) => s.trim()).filter(Boolean); return a[Math.floor(Math.random() * a.length)]; };
 
 module.exports.config = { api: { bodyParser: false } };
 
@@ -65,9 +67,10 @@ async function handleComment(c) {
     } catch (e) { out.push("public_fail:" + e.message.slice(0, 200)); }
     try {
       if (rule.dm_text) {
+        await sleep(2000 + Math.random() * 2000);
         const dmRes = await post(`${GRAPH}/${MSG_ID}/messages?access_token=${TOKEN}`, {
           recipient: { comment_id: commentId },
-          message: { text: rule.dm_text },
+          message: { text: pick(rule.dm_text) },
         });
         out.push("dm_ok:" + JSON.stringify(dmRes).slice(0, 150));
       }
