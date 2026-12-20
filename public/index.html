@@ -82,7 +82,7 @@ const S=()=>{const L=D.logs,has=(l,k)=>(l.result||"").includes(k);
 function badge(r){r=r||"";if(r.includes("fail"))return'<span class="bd er">Failed</span>';if(r.includes("ok"))return'<span class="bd ok">Replied</span>';return'<span class="bd nm">No match</span>';}
 function logTable(L){
   if(!L.length)return'<div class="mut" style="padding:14px">Abhi koi activity nahi.</div>';
-  return'<table><tr><th>User</th><th>Comment</th><th>Keyword</th><th>Status</th></tr>'+L.map(l=>`<tr><td>@${esc(l.username)}</td><td>${esc(l.comment_text)}</td><td>${esc(l.matched_keyword||"-")}</td><td>${badge(l.result)}<div class="mut">${esc((l.result||"").slice(0,90))}</div></td></tr>`).join("")+"</table>";
+  return'<table><tr><th>User</th><th>Comment</th><th>Keyword</th><th>Status</th></tr>'+L.map(l=>`<tr><td>@${esc(l.username)}</td><td>${esc(l.comment_text)}</td><td>${esc(l.matched_keyword||"-")}</td><td>${badge(l.result)}<div class="mut">${esc((l.result||"").slice(0,300))}</div></td></tr>`).join("")+"</table>";
 }
 
 function render(){

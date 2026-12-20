@@ -46,7 +46,7 @@ async function handleComment(c) {
   const text = (c.text || "").toLowerCase();
   const username = c.from && c.from.username;
   if (!commentId) return;
-  if (c.from && c.from.id === IG_ID) return;
+  if (c.from && (c.from.id === IG_ID || c.from.username === "realtorvijay_")) return;
 
   const existing = await db(`logs?comment_id=eq.${encodeURIComponent(commentId)}&select=id`);
   if (existing && existing.length) return;
