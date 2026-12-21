@@ -117,8 +117,7 @@ new(){return`<h1>New Automation</h1><div class="sub">Jab koi comment me keyword 
 
 reels(){
   if(M===null){loadReels();return'<h1>Reels</h1><div class="sub">Loading...</div>';}
-  if(M.error)return`<h1>Reels</h1><div class="card err">${esc(M.error)}</div><div style="margin-top:12px"><button class="btn o s" onclick="M=null;render()">Retry</button></div>`;
-  if(!M.data.length)return'<h1>Reels</h1><div class="card mut">Koi reel ya post nahi mili.</div>';
+  if(M.error)return fallbackReels();  if(!M.data.length)return'<h1>Reels</h1><div class="card mut">Koi reel ya post nahi mili.</div>';
   return`<h1>Reels & Posts</h1><div class="sub">Reel chuno aur uske liye alag automation banao. Wo rule sirf usi reel par chalega.</div><div class="grid g3">`+M.data.map(reelCard).join("")+"</div>";
 },
 
@@ -161,6 +160,16 @@ function reelCard(m){
   return`<div class="card"><a href="${esc(m.permalink)}" target="_blank">${img?`<img class="thumb" src="${esc(img)}" alt="">`:'<div class="thumb mut" style="display:grid;place-items:center">No preview</div>'}</a>
   <div class="mut" style="margin:8px 0">${esc((m.caption||"").slice(0,70))||"(no caption)"}</div>${rows}${form}</div>`;
 }
+function fallbackReels(){
+  const seen={};
+  D.logs.forEach(l=>{const m=(l.result||"").match(/media:(\d+)/);if(m&&!seen[m[1]])seen[m[1]]=l;});
+  D.rules.forEach(r=>{if(r.media_id&&!seen[r.media_id])seen[r.media_id]=null;});
+  const ids=Object.keys(seen);
+  const note=`<div class="demo">Meta ne reels ki list dene se mana kiya, isliye thumbnails nahi dikh rahe. Har reel par ek test comment karo, wo yahan apne aap aa jayegi.</div>`;
+  if(!ids.length)return`<h1>Reels</h1>${note}<div class="card mut">Abhi koi reel nahi mili. Kisi reel par dusre account se comment karwao, phir Retry dabao.</div><div style="margin-top:12px"><button class="btn o s" onclick="reload()">Retry</button></div>`;
+   return`<h1>Reels & Posts</h1>${note}<div class="grid g3">`+ids.map(id=>reelCard({id,caption:"Reel ..."+id.slice(-6)+" · "+(seen[id]?"last comment: @"+seen[id].username+": "+seen[id].comment_text:"rule bana hua hai"),permalink:"#"})).join("")+"</div>";
+}
+
 function reelForm(id){return`<div style="margin-top:10px"><div class="mut">When this happens: comment me ye keyword aaye</div><input id="rk" placeholder="price"><label>Then do this: public reply (| se kai variants)</label><input id="rp" placeholder="Check your DM {user} 🙌"><label>Send DM</label><textarea id="rd" rows="3" placeholder="Hi {user}! Is reel ka price..."></textarea><div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn s o" onclick="openReel=null;render()">Cancel</button><button class="btn s" onclick="saveReelRule('${id}')">Activate</button><span id="ferr" class="err"></span></div></div>`;}
 async function loadReels(){
   try{const r=await fetch("/api/media",{headers:{"x-admin-password":PW}});const j=await r.json();M=r.ok?j:{error:j.error||("Error "+r.status)};}
